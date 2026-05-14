@@ -1,0 +1,29 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capability for the main window",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "opener:default",
+    {
+      "identifier": "shell:allow-execute",
+      "allow": [
+        { "name": "git",      "cmd": "git",             "args": true, "sidecar": false },
+        { "name": "true",     "cmd": "/usr/bin/true",   "args": true, "sidecar": false },
+        { "name": "ssh-keygen","cmd": "ssh-keygen",     "args": true, "sidecar": false }
+      ]
+    },
+    "shell:allow-open",
+    "shell:allow-stdin-write",
+    "dialog:allow-open",
+    "fs:allow-write-text-file",
+    "fs:allow-read-text-file",
+    "fs:allow-read-dir",
+    "fs:allow-remove",
+    {
+      "identifier": "fs:scope",
+      "allow": [{ "path": "**" }]
+    }
+  ]
+}
