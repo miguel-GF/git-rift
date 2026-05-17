@@ -320,10 +320,11 @@ export async function continueOperation(op: RepoOperation): Promise<{ success: b
     'cherry-pick': ['cherry-pick', '--continue', '--no-edit'],
     'revert':      ['revert', '--continue', '--no-edit'],
     'merge':       ['commit', '--no-edit'],
-    'rebase':      ['rebase', '--continue'],
+    // Use -c to set editor to a no-op, avoiding the Tauri env-stripping issue
+    'rebase':      ['-c', 'core.editor=true', '-c', 'sequence.editor=true', 'rebase', '--continue'],
   };
-  const r = await run(cmds[op], undefined, { GIT_EDITOR: 'true' });
-  return r.code === 0 ? { success: true } : { success: false, error: r.stderr };
+  const r = await run(cmds[op]);
+  return r.code === 0 ? { success: true } : { success: false, error: r.stderr || r.stdout };
 }
 
 // ── Advanced git ops ──

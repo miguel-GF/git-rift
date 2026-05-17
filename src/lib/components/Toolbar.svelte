@@ -61,16 +61,18 @@
     opBusy = true;
     const r = await git.continueOperation($repoOperation);
     opBusy = false;
-    if (r.success) { toast('Operation continued', 'success'); await refreshAll(); }
-    else toast(r.error?.split('\n')[0] || 'Continue failed — resolve conflicts first', 'error');
+    if (r.success) { toast('Operation continued successfully', 'success'); }
+    else { toast(r.error?.split('\n')[0] || 'Resolve all conflicts first, then try again', 'error'); }
+    await refreshAll();
   }
 
   async function abortOp() {
     opBusy = true;
     const r = await git.abortOperation($repoOperation);
     opBusy = false;
-    if (r.success) { toast('Operation aborted', 'success'); await refreshAll(); }
-    else toast(r.error?.split('\n')[0] || 'Abort failed', 'error');
+    if (r.success) { toast('Operation aborted', 'success'); }
+    else { toast(r.error?.split('\n')[0] || 'Abort failed', 'error'); }
+    await refreshAll();
   }
 </script>
 
