@@ -134,24 +134,28 @@ export function toast(msg: string, type = '') {
 export async function refreshAll() {
   const repo = get(currentRepo);
   if (!repo) return;
-  const [log, brs, cur, st, stsh, tgs, op, wts] = await Promise.all([
-    git.getLog(repo),
-    git.getBranches(repo),
-    git.getCurrentBranch(repo),
-    git.getStatus(repo),
-    git.stashList(repo),
-    git.getTags(repo),
-    git.getRepoOperation(),
-    git.getWorktrees(),
-  ]);
-  commits.set(Array.isArray(log) ? log : []);
-  branches.set(Array.isArray(brs) ? brs : []);
-  currentBranch.set(typeof cur === 'string' ? cur : 'detached');
-  status.set(Array.isArray(st) ? st : []);
-  stashes.set(Array.isArray(stsh) ? stsh : []);
-  tags.set(Array.isArray(tgs) ? tgs : []);
-  repoOperation.set(op);
-  worktrees.set(Array.isArray(wts) ? wts : []);
+  try {
+    const [log, brs, cur, st, stsh, tgs, op, wts] = await Promise.all([
+      git.getLog(repo).catch((err) => { console.error('getLog failed', err); return []; }),
+      git.getBranches(repo).catch((err) => { console.error('getBranches failed', err); return []; }),
+      git.getCurrentBranch(repo).catch((err) => { console.error('getCurrentBranch failed', err); return 'detached'; }),
+      git.getStatus(repo).catch((err) => { console.error('getStatus failed', err); return []; }),
+      git.stashList(repo).catch((err) => { console.error('stashList failed', err); return []; }),
+      git.getTags(repo).catch((err) => { console.error('getTags failed', err); return []; }),
+      git.getRepoOperation().catch((err) => { console.error('getRepoOperation failed', err); return null; }),
+      git.getWorktrees().catch((err) => { console.error('getWorktrees failed', err); return []; }),
+    ]);
+    commits.set(Array.isArray(log) ? log : []);
+    branches.set(Array.isArray(brs) ? brs : []);
+    currentBranch.set(typeof cur === 'string' ? cur : 'detached');
+    status.set(Array.isArray(st) ? st : []);
+    stashes.set(Array.isArray(stsh) ? stsh : []);
+    tags.set(Array.isArray(tgs) ? tgs : []);
+    repoOperation.set(op ?? null);
+    worktrees.set(Array.isArray(wts) ? wts : []);
+  } catch (err) {
+    console.error('Fatal error in refreshAll:', err);
+  }
 }
 
 // ── Open a repo by path ──
