@@ -17,8 +17,9 @@
     const r = await fn();
     running = false;
     ctxMenu.set(null);
-    if (r.success) { toast(successMsg, 'success'); await refreshAll(); }
-    else toast(r.error?.split('\n')[0] || 'Operation failed', 'error');
+    if (r.success) { toast(successMsg, 'success'); }
+    else { toast(r.error?.split('\n')[0] || 'Operation failed', 'error'); }
+    await refreshAll();
   }
 
   function isCommit(data: any): data is Commit { return 'shortHash' in data; }

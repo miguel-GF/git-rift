@@ -120,7 +120,7 @@ body {
 .right-tab { flex:1; padding:10px 0; text-align:center; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.8px; color:var(--text-dim); cursor:pointer; border-bottom:2px solid transparent; transition:all .15s; }
 .right-tab:hover { color:var(--text-secondary); }
 .right-tab.active { color:var(--accent-cyan); border-bottom-color:var(--accent-cyan); }
-.right-content { flex:1; overflow-y:auto; display:none; }
+.right-content { flex:1; overflow:hidden; display:none; }
 .right-content.active { display:flex; flex-direction:column; }
 .staging-section { border-bottom:1px solid var(--border); }
 .staging-header { padding:10px 14px; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-dim); font-weight:600; display:flex; justify-content:space-between; align-items:center; }
@@ -139,13 +139,14 @@ body {
 .file-discard { background:none; border:none; color:var(--accent-red); cursor:pointer; font-size:12px; padding:2px 5px; border-radius:3px; opacity:0; line-height:1; }
 .file-item:hover .file-discard { opacity:.6; }
 .file-discard:hover { opacity:1 !important; background:rgba(248,81,73,.1); }
-.commit-form { padding:12px 14px; border-top:1px solid var(--border); }
+.commit-form { padding:12px 14px; border-top:1px solid var(--border); flex-shrink:0; }
 .commit-input { width:100%; background:var(--bg-surface); border:1px solid var(--border); border-radius:6px; padding:10px 12px; color:var(--text-primary); font-family:'Outfit',sans-serif; font-size:13px; resize:none; outline:none; transition:border-color .15s; }
 .commit-input:focus { border-color:var(--accent-cyan); }
 .commit-input::placeholder { color:var(--text-dim); }
 .commit-btn { width:100%; margin-top:8px; padding:9px; background:var(--accent-green); color:var(--bg-deepest); border:none; border-radius:6px; font-family:'Outfit',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:background .15s; }
 .commit-btn:hover { background:#4cc960; } .commit-btn:disabled { opacity:.4; cursor:not-allowed; }
-.diff-view { flex:1; overflow:auto; padding:0; }
+.diff-view { flex:1; overflow:auto; padding:0; flex-shrink:0; }
+.staging-lists-container { flex:1; overflow-y:auto; display:flex; flex-direction:column; }
 .diff-line { font-family:'JetBrains Mono',monospace; font-size:11.5px; line-height:20px; padding:0 12px; white-space:pre; border-left:3px solid transparent; }
 .diff-line.add { background:var(--diff-add-bg); border-left-color:var(--accent-green); color:var(--accent-green); }
 .diff-line.del { background:var(--diff-del-bg); border-left-color:var(--accent-red); color:var(--accent-red); }

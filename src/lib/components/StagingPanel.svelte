@@ -30,11 +30,11 @@
   let loadingDetail   = $state(false);
   let loadDetailSeq   = 0; // monotonic counter to cancel stale loads
 
-  let staged   = $derived($status.filter(f => f.x !== ' ' && f.x !== '?'));
-  let unstaged = $derived($status.filter(f => (f.y !== ' ' && f.y !== '?') || (f.x === '?' && f.y === '?')));
-
   // Conflicted files detected from status
-  let conflictedFiles = $derived($status.filter(f => f.x === 'U' || f.y === 'U' || (f.x === 'A' && f.y === 'A')).map(f => f.file));
+  let conflictedFiles = $derived($status.filter(f => f.x === 'U' || f.y === 'U' || (f.x === 'A' && f.y === 'A') || (f.x === 'D' && f.y === 'D')).map(f => f.file));
+
+  let staged   = $derived($status.filter(f => f.x !== ' ' && f.x !== '?' && !conflictedFiles.includes(f.file)));
+  let unstaged = $derived($status.filter(f => ((f.y !== ' ' && f.y !== '?') || (f.x === '?' && f.y === '?')) && !conflictedFiles.includes(f.file)));
 
   // Whether the currently selected file is untracked (hunk staging not supported)
   let isUntracked = $derived.by(() => {
@@ -343,59 +343,77 @@
 
   <!-- STAGING TAB -->
   <div class="right-content" class:active={$activeTab === 'staging'}>
-    <div class="staging-section">
-      <div class="staging-header">
-        <span>Staged <span class="count">{staged.length}</span></span>
-        <button onclick={unstageAll}>Unstage All</button>
+    <div class="staging-lists-container">
+      {#if conflictedFiles.length > 0}
+        <div class="staging-section" style="border-bottom: 2px solid rgba(210,153,34,0.3); background: rgba(210,153,34,0.05);">
+          <div class="staging-header" style="color: var(--accent-orange)">
+            <span>Conflicted <span class="count" style="background: var(--accent-orange); color: #000;">{conflictedFiles.length}</span></span>
+          </div>
+          {#each $status.filter(f => conflictedFiles.includes(f.file)) as f}
+            <div
+              class="file-item"
+              class:selected={selectedFile?.file === f.file && !selectedFile?.staged}
+              onclick={() => pickFile(f.file, false)}
+            >
+              <span class="file-status" style="color:var(--accent-orange);font-weight:700">!</span>
+              <span class="file-name" style="color:var(--accent-orange);font-weight:500">{f.file}</span>
+              <div class="file-actions">
+                <button class="file-action" title="Resolve conflict" style="color:var(--accent-orange);opacity:1;font-size:11px;font-weight:700;border:1px solid var(--accent-orange);border-radius:4px;padding:2px 6px" onclick={(e) => { e.stopPropagation(); conflictEditorModal.set({ file: f.file }); }}>FIX CONFLICT</button>
+              </div>
+            </div>
+          {/each}
+        </div>
+      {/if}
+
+      <div class="staging-section">
+        <div class="staging-header">
+          <span>Staged <span class="count">{staged.length}</span></span>
+          <button onclick={unstageAll}>Unstage All</button>
+        </div>
+        {#each staged as f}
+          {@const lbl = statusLabel(f, true)}
+          <div
+            class="file-item"
+            class:selected={selectedFile?.file === f.file && selectedFile?.staged}
+            onclick={() => pickFile(f.file, true)}
+            oncontextmenu={(e) => { e.preventDefault(); fileHistoryModal.set({ file: f.file }); }}
+          >
+            <span class="file-status {statusClass(lbl)}">{lbl}</span>
+            <span class="file-name">{f.file}</span>
+            <div class="file-actions">
+              <button class="file-action" title="Blame" onclick={(e) => { e.stopPropagation(); blameModal.set({ file: f.file }); }}>⊙</button>
+              <button class="file-action" title="Unstage" onclick={(e) => { e.stopPropagation(); unstage(f.file); }}>↓</button>
+            </div>
+          </div>
+        {/each}
       </div>
-      {#each staged as f}
-        {@const lbl = statusLabel(f, true)}
-        <div
-          class="file-item"
-          class:selected={selectedFile?.file === f.file && selectedFile?.staged}
-          onclick={() => pickFile(f.file, true)}
-          oncontextmenu={(e) => { e.preventDefault(); fileHistoryModal.set({ file: f.file }); }}
-        >
-          <span class="file-status {statusClass(lbl)}">{lbl}</span>
-          <span class="file-name">{f.file}</span>
-          <div class="file-actions">
-            <button class="file-action" title="Blame" onclick={(e) => { e.stopPropagation(); blameModal.set({ file: f.file }); }}>⊙</button>
-            <button class="file-action" title="Unstage" onclick={(e) => { e.stopPropagation(); unstage(f.file); }}>↓</button>
+
+      <div class="staging-section" style="border-bottom: none">
+        <div class="staging-header">
+          <span>Unstaged <span class="count">{unstaged.length}</span></span>
+          <div style="display:flex;gap:6px">
+            <button onclick={discardAll} style="color:var(--accent-red)">Discard All</button>
+            <button onclick={stageAll}>Stage All</button>
           </div>
         </div>
-      {/each}
-    </div>
-
-    <div class="staging-section" style="flex:1">
-      <div class="staging-header">
-        <span>Unstaged <span class="count">{unstaged.length}</span></span>
-        <div style="display:flex;gap:6px">
-          <button onclick={discardAll} style="color:var(--accent-red)">Discard All</button>
-          <button onclick={stageAll}>Stage All</button>
-        </div>
-      </div>
-      {#each unstaged as f}
-        {@const lbl = statusLabel(f, false)}
-        {@const isConflict = conflictedFiles.includes(f.file)}
-        <div
-          class="file-item"
-          class:selected={selectedFile?.file === f.file && !selectedFile?.staged}
-          oncontextmenu={(e) => { e.preventDefault(); fileHistoryModal.set({ file: f.file }); }}
-          onclick={() => pickFile(f.file, false)}
-        >
-          <span class="file-status {statusClass(lbl)}" style={isConflict ? 'color:var(--accent-orange)' : ''}>{isConflict ? '!' : lbl}</span>
-          <span class="file-name" style={isConflict ? 'color:var(--accent-orange)' : ''}>{f.file}</span>
-          <div class="file-actions">
-            {#if isConflict}
-              <button class="file-action" title="Resolve conflict" style="color:var(--accent-orange);opacity:1;font-size:11px;font-weight:700" onclick={(e) => { e.stopPropagation(); conflictEditorModal.set({ file: f.file }); }}>FIX</button>
-            {:else}
+        {#each unstaged as f}
+          {@const lbl = statusLabel(f, false)}
+          <div
+            class="file-item"
+            class:selected={selectedFile?.file === f.file && !selectedFile?.staged}
+            oncontextmenu={(e) => { e.preventDefault(); fileHistoryModal.set({ file: f.file }); }}
+            onclick={() => pickFile(f.file, false)}
+          >
+            <span class="file-status {statusClass(lbl)}">{lbl}</span>
+            <span class="file-name">{f.file}</span>
+            <div class="file-actions">
               <button class="file-action" title="Blame" onclick={(e) => { e.stopPropagation(); blameModal.set({ file: f.file }); }}>⊙</button>
               <button class="file-action" title="Stage" onclick={(e) => { e.stopPropagation(); stage(f.file); }}>+</button>
               <button class="file-discard" title="Discard" onclick={(e) => { e.stopPropagation(); discardFile(f.file); }}>✕</button>
-            {/if}
+            </div>
           </div>
-        </div>
-      {/each}
+        {/each}
+      </div>
     </div>
 
     {#if selectedFile}

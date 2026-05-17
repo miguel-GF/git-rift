@@ -322,7 +322,7 @@ export async function continueOperation(op: RepoOperation): Promise<{ success: b
     'merge':       ['commit', '--no-edit'],
     'rebase':      ['rebase', '--continue'],
   };
-  const r = await run(cmds[op]);
+  const r = await run(cmds[op], undefined, { GIT_EDITOR: 'true' });
   return r.code === 0 ? { success: true } : { success: false, error: r.stderr };
 }
 
